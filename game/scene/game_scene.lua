@@ -7,9 +7,11 @@ local Board = require("game.entity.board")
 local Cat = require("game.entity.cat")
 local Colours = require("game.constants.colours")
 local Fridge = require("game.entity.fridge")
+local Order = require("game.entity.order")
 local Oven = require("game.entity.oven")
 local Player = require("game.entity.player")
 local Toast = require("game.entity.toast")
+local ToastBox = require("game.entity.toast_box")
 local Toaster = require("game.entity.toaster")
 
 -- Create scene
@@ -27,6 +29,7 @@ local OVEN_TOLERANCE = 8
 local OVEN_X = 182.5
 local BOARD_TOLERANCE = 14
 local BOARD_X = 133
+local TOASTBOX_X = 99.5
 local TOASTER_TOLERANCE = 8
 local TOASTER_X = 166.5
 local TOASTER_Y = 96.5
@@ -37,9 +40,9 @@ local X_MIN_INDOOR, X_MAX_INDOOR = 125, 200
 local NUM_SLICES_IN_LOAF = 4
 
 
-function GameScene:init(game, engine, font)
+function GameScene:init(game, engine, fonts)
     Scene.init(self, game, engine)
-    self.font = font
+    self.fonts = fonts
 end
 
 
@@ -50,60 +53,73 @@ function GameScene:enter()
 
     -- Create scene sprites (now absolute world coords)
     local scene_sprites = {
-        {"hedge",       94.5,   103,    1,  0,  4},
-        {"tree_left",   76.5,   71.5,   1,  0,  5},
-        {"fence",       74.5,   106,    1,  0,  6},
-        {"toast_box",   99.5,   101.5,  1,  0,  10},
-        {"ground",      120,    135.5,  1,  0,  16},
-        {"house",       170,  80,   1,  0,  18},
-        {"house_front", 162.5,  94.5,   1,  0,  40},
-        {"kitchen",     163,    99,     1,  0,  19},
-        {"tree_right",  229,    82.5,   1,  0,  21},
-        {"shrub_right", 227.5,  101,    1,  0,  22},
+        {"hedge", 94.5, 103, 1, 0, 4},
+        {"tree_left", 76.5, 71.5, 1, 0, 5},
+        {"fence", 74.5, 106, 1, 0, 6},
+        {"ground", 120, 135.5, 1, 0, 16},
+        {"house", 170, 80, 1, 0, 18},
+        {"house_front", 162.5, 94.5, 1, 0, 40},
+        {"kitchen", 163, 99, 1, 0, 19},
+        {"tree_right", 229, 82.5, 1, 0, 21},
+        {"shrub_right", 227.5, 101, 1, 0, 22},
     }
     for _, p in ipairs(scene_sprites) do
         self.engine:add_sprite(p[1], p[1], p[1], p[2], p[3], p[4], p[5], p[6])
     end
-    self.engine:add_sprite_background("sky", "sky", "sky", 120, 71, 1, 0, 0)
+    self.engine:add_sprite("sky", "sky", "sky", 120, 71, 1, 0, -1000)
 
-    self.engine:add_sprite_hud("menu_base", "menu", "menu", 150.5, 68, 1, 0, 200)
-    self.engine:add_sprite_hud("in_tray", "in_tray", "in_tray", 31, 79, 1, 0, 202)
-    self.engine:add_sprite_hud("header_in_tray", "header_orders", "header_orders", 31, 12.5, 1, 0, 202)
+    self.engine:add_sprite("menu_base", "menu", "menu", 150.5, 68, 1, 0, 1200)
+    self.engine:add_sprite("in_tray", "in_tray", "in_tray", 31, 79, 1, 0, 1202)
+    self.engine:add_sprite("header_in_tray", "header_orders", "header_orders", 31, 12.5, 1, 0, 1202)
     
     self.fridge_x = 270
-    self.engine:add_sprite_hud("menu_right", "menu_right", "menu_right", self.fridge_x - 4, 68, 1, 0, 201)
-    self.engine:add_sprite_hud("hud_fridge", "hud_fridge", "hud_fridge", self.fridge_x, 79, 1, 0, 202)
-    self.engine:add_sprite_hud("header_fridge", "header_orders", "header_orders", self.fridge_x, 12.5, 1, 0, 202)
+    self.engine:add_sprite("menu_right", "menu_right", "menu_right", self.fridge_x - 4, 68, 1, 0, 1201)
+    self.engine:add_sprite("hud_fridge", "hud_fridge", "hud_fridge", self.fridge_x, 79, 1, 0, 1202)
+    self.engine:add_sprite("header_fridge", "header_orders", "header_orders", self.fridge_x, 12.5, 1, 0, 1202)
 
-    self.engine:add_sprite("debug_point", "debug_point", "debug_point", 0, 0, 1, 0, 255)
+    self.engine:add_sprite("debug_point", "debug_point", "debug_point", 0, 0, 1, 0, 1255)
 
     -- Initialize cat
     self.cat = Cat(self, 100, 93)
 
     -- Initialize player
     self.player = Player(self, 80, 103)
-    self.player_indoors = false
     
-    -- self.engine:add_text_hud("text_bread_shadow", tostring(self.player.bread), "Curtel", 16, Colours.BROWN4, 86.25, 13.25, 1, 0, 300, "left")
-    self.engine:add_text_hud("text_bread", tostring(self.player.bread), "Curtel", 16, Colours.WHITE, 85.25, 12.25, 1, 0, 301, "left")
+    self.engine:add_text("text_bread", tostring(self.player.bread), self.fonts["curtel"], Colours.WHITE, 85.25, 12.25, 1, 0, 1301, "left")
 
-    self.engine:add_text_hud("text_orders_shadow", "ORDERS", "Curtel", 24, Colours.BROWN4, 32.75, 7.25, 1, 0, 300, "centre")
-    self.engine:add_text_hud("text_orders", "ORDERS", "Curtel", 24, Colours.WHITE, 31.75, 6.25, 1, 0, 301, "centre")
+    self.engine:add_text(
+        "text_orders", "ORDERS", self.fonts["curtel"], Colours.WHITE, 31.75, 6.25, 1.5,
+        0, 1301, "centre"
+    )
+    self.engine:add_text(
+        "text_fridge", "FRIDGE", self.fonts["curtel"], Colours.WHITE, 209.75, 6.25, 1.5,
+        0, 1301, "centre"
+    )
 
-    self.engine:add_text_hud("text_fridge_shadow", "FRIDGE", "Curtel", 24, Colours.BROWN4, 210.75, 7.25, 1, 0, 300, "centre")
-    self.engine:add_text_hud("text_fridge", "FRIDGE", "Curtel", 24, Colours.WHITE, 209.75, 6.25, 1, 0, 301, "centre")
-
+    self.toast_box = ToastBox(self, TOASTBOX_X, 101.5)
     self.toaster = Toaster(self, TOASTER_X, 99.5, self.engine.flux)
     self.board = Board(self, BOARD_X, 101.5)
     self.oven = Oven(self, OVEN_X, 104.5)
+
     self.fridge = Fridge(self, FRIDGE_X, 99.5)
-    for item, values in pairs(self.fridge.inventory) do
+    for _, values in pairs(self.fridge.items) do
         if values.unlocked then
-            self.engine:add_sprite_hud(values.name, values.name, "1", self.fridge_x - values.x_offset, values.y, 1, 0, 210)
-            end
+            self.engine:add_sprite('ingredient_' .. values.ingredient.id, values.ingredient.id, "1", self.fridge_x - values.x_offset, values.y, 1, 0, 1210)
+        end
     end
 
-    self.door_hover = false
+    self.door_hovered = false
+
+    -- Debug: give player toast straight away
+    self.player.carrying = Toast(self)
+
+    self.orders = {
+        Order(self, 36, 38, 1),
+        Order(self, 36, 58, 2),
+        Order(self, 36, 78, 3),
+        Order(self, 36, 98, 4),
+        Order(self, 36, 118, 5)
+    }
 end
 
 
@@ -113,7 +129,7 @@ end
 
 function GameScene:toggle_house()
     if self.door_hovered then
-        if not self.player_indoors then
+        if not self.player.indoors then
             self:enter_house()
         else
             self:leave_house()
@@ -133,15 +149,15 @@ end
 
 
 function GameScene:enter_house()
-    self.engine.render_manager.draw_objects_foreground["house_front"] = nil
-    self.player_indoors = true
+    self.engine:remove_sprite("house_front")
+    self.player.indoors = true
     self.engine.flux.to(CAMERA, 0.5, {x=142, y=74.5, zoom=1.3}):ease("expoout")
 end
 
 
 function GameScene:leave_house()
     self.engine:add_sprite("house_front", "house_front", "house_front", 162.5, 94.5, 1, 0, 40)
-    self.player_indoors = false
+    self.player.indoors = false
     self.engine.flux.to(CAMERA, 0.5, {x=120, y=67.5, zoom=1}):ease("expoout")
 end
 
@@ -150,9 +166,9 @@ function GameScene:open_fridge()
     self.engine.flux.to(self, 0.5, {fridge_x=209}):ease("expoout")
     self.engine.flux.to(CAMERA, 0.5, {x=184}):ease("expoout")
 
-    for item in pairs(self.fridge.inventory) do
+    for item in pairs(self.fridge.items) do
         local hud_key = "hud_fridge_" .. item
-        local draw_obj = self.engine.render_manager.draw_objects_hud[hud_key]
+        local draw_obj = self.engine.render_manager.draw_objects[hud_key]
         if draw_obj then
             self.engine.flux.to(draw_obj, 0.5, {x = 209}):ease("expoout")
         end
@@ -160,7 +176,14 @@ function GameScene:open_fridge()
 
     self.fridge.open = true
     self.fridge.sprite_tag = "open_top"
-    self.fridge:create_sprite()
+    self.fridge:redraw_sprites()
+end
+
+
+function GameScene:take_from_fridge()
+    local ingredient = self.fridge.items[self.fridge.selected_item].ingredient
+    self.player:pick_up(ingredient)
+    self:close_fridge()
 end
 
 
@@ -170,7 +193,7 @@ function GameScene:close_fridge()
 
     self.fridge.open = false
     self.fridge.sprite_tag = "shut"
-    self.fridge:create_sprite()
+    self.fridge:redraw_sprites()
 end
 
 
@@ -184,7 +207,7 @@ function GameScene:use_board()
             -- If player is carrying toast and the board is empty, add toast
             if self.player.carrying.id == "toast" then
                 self.board:add_toast(self.player.carrying)
-                self.player:drop_item()
+                self.player:drop()
             end
                 
         -- If player is not carrying anything and has no bread left, add a loaf
@@ -199,7 +222,20 @@ function GameScene:use_board()
         if self.player.carrying then
 
             if self.player.carrying.id == "toast" then
-                --Conflict to sort
+                -- Conflict to sort
+            
+            elseif self.player.carrying.is_ingredient then
+                
+                if self.board.toast then
+                    if self.player.carrying.id == "butter" and self.board.toast then
+                        self.board:add_butter()
+                        self.player:drop()
+                    else
+                        self.board:add_topping(self.player.carrying)
+                        self.player:drop()
+                    end
+                end
+
             end
     
         -- If player's hands are free:
@@ -207,21 +243,26 @@ function GameScene:use_board()
             
             -- If there is a loaf on the board:
             if self.board.loaf then
-                self.player:chop(BOARD_X)
-                self.board:chop_slice()
+                local chopped = self.player:chop(BOARD_X)
+                if chopped then
+                    self.board:chop_slice()
+                end
 
             elseif self.board.slices > 0 then
                 self.player.bread = self.board.slices
                 self.board:remove_slices()
 
-                self.engine:set_text_hud("text_bread", tostring(self.player.bread))
-                self.engine.render_manager.text_objects_hud["text_bread"].x = 86.5
-                self.engine.flux.to(self.engine.render_manager.text_objects_hud["text_bread"], 0.25, {x=84.5})
+                self.engine:set_text("text_bread", tostring(self.player.bread))
+                self.engine.render_manager.text_objects["text_bread"].x = 86.5
+                self.engine.flux.to(self.engine.render_manager.text_objects["text_bread"], 0.25, {x=84.5})
 
-            -- If there is toast on the board
+            -- If there is toast on the board, pick it up
             elseif self.board.toast then
-                self.player:pick_up_item(self.board.toast)
-                self.board:remove_toast()
+                self.engine.flux.to(self.board.toast, 0, {y=-1000}):ease("expoout")
+                local picked_up = self.player:pick_up(self.board.toast)
+                if picked_up then
+                    self.board:remove_toast()
+                end
             end
         end
     end
@@ -234,15 +275,15 @@ function GameScene:use_toaster(input)
         
         -- If toast has been toasted, remove slice of toast. Otherwise, attempt to add bread
         if self.toaster.toasted then
-            if not self.player.carring then
+            if not self.player.carrying then
                 self.toaster:remove_bread()
-                self.player:pick_up_item(Toast(self))
+                self.player:pick_up(Toast(self))
             end
         else
             if self.player.bread > 0 and self.toaster.bread < self.toaster.slots then
-                self.player:add_bread_to_toaster()
+                self.player:remove_bread()
                 self.engine:add_sprite("toaster_bread_outline", "bread", "outline", TOASTER_X, TOASTER_Y - self.toaster.bread_y, 1, 0, 21)
-                self.engine:set_text_hud("text_bread", tostring(self.player.bread))
+                self.engine:set_text("text_bread", tostring(self.player.bread))
                 self.toaster:add_bread()
             end
             
@@ -271,14 +312,14 @@ function GameScene:setup_events()
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["HOLD_LEFT"], self, function()
-        if not self.fridge.open and not self.player.chopping then
-            self.player:move(-1)
+        if not self.fridge.open then
+            self.player:run(-1)
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["HOLD_RIGHT"], self, function()
-        if not self.fridge.open and not self.player.chopping then
-            self.player:move(1)
+        if not self.fridge.open then
+            self.player:run(1)
         end
     end)
 
@@ -301,8 +342,10 @@ function GameScene:setup_events()
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["INTERACT"], self, function()
-        if self.player_indoors then
-            if self.fridge.hovered and not self.fridge.open then
+        if self.player.indoors then
+            if self.fridge.open then
+                self:take_from_fridge()
+            elseif self.fridge.hovered and not self.fridge.open and not self.player.carrying then
                 self:open_fridge()
             elseif self.board.hovered and not self.fridge.open then
                 self:use_board()
@@ -313,8 +356,13 @@ function GameScene:setup_events()
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["GOBACK"], self, function()
-        if self.player_indoors and self.fridge.open then
-            self:close_fridge()
+        if self.player.indoors then
+            if self.fridge.open then
+                self:close_fridge()
+            end
+        end
+        if self.player.carrying and not self.fridge.open then
+            self.player:drop()
         end
     end)
 end
@@ -336,10 +384,10 @@ function GameScene:update(dt, mx, my, md, mp)
     self.engine:move_camera(CAMERA.x, CAMERA.y)
     self.engine:zoom_camera(CAMERA.zoom)
 
-    -- Limit player movement
+    -- Limit player movement on x axis
     local x_min = X_MIN
     local x_max = X_MAX
-    if self.player_indoors then
+    if self.player.indoors then
         x_min = X_MIN_INDOOR
         x_max = X_MAX_INDOOR
     end
@@ -355,73 +403,73 @@ function GameScene:update(dt, mx, my, md, mp)
         header_fridge = {name = "header_fridge", x_offset = 0},
         hud_fridge = {name = "hud_fridge", x_offset = 0},
     }
-    for item, values in pairs(self.fridge.inventory) do
-        fridge_hud_elements[item] = values
-    end
-    for item, values in pairs(fridge_hud_elements) do
-        local hud_element = self.engine.render_manager.draw_objects_hud[values.name]
+
+    for _, values in pairs(fridge_hud_elements) do
+        local hud_element = self.engine.render_manager.draw_objects[values.name]
         if hud_element then
             hud_element.x = self.fridge_x + values.x_offset
         end
     end
 
-    self.engine.render_manager.text_objects_hud["text_fridge"].x = self.fridge_x
-    self.engine.render_manager.text_objects_hud["text_fridge_shadow"].x = self.fridge_x+1
+    for _, item in pairs(self.fridge.items) do
+        item.ingredient.x = self.fridge_x + item.x_offset
+        item.ingredient.y = item.y
+    end
+
+    self.engine.render_manager.text_objects["text_fridge"].x = self.fridge_x
+    -- self.engine.render_manager.text_objects["text_fridge_shadow"].x = self.fridge_x+1
     
-    if self.fridge.selected_item then
-        local values = self.fridge.inventory[self.fridge.selected_item]
+    if self.fridge.selected_item and self.fridge.open then
+        local values = self.fridge.items[self.fridge.selected_item]
         if values then
-            self.engine:add_sprite_hud("fridge_selection_outline", values.name, "1_outline", self.fridge_x + values.x_offset, values.y, 1, 0, 255)
-            self.engine:add_sprite_hud("bubble", "bubble", "text_" .. values.text_length, self.fridge_x + values.x_offset - 0.5, values.y - 11.5, 1, 0, 265)
-            self.engine:add_text_hud("bubble_text", values.alias, "Curtel", 12, Colours.BLACK,  self.fridge_x + values.x_offset, values.y - 12.75, 1, 0, 300, "centre")
+            self.engine:add_sprite("fridge_selection_outline", values.ingredient.id, "1_outline", self.fridge_x + values.x_offset, values.y, 1, 0, 1255)
+            self.engine:add_sprite("bubble", "bubble", "text_" .. values.text_length, self.fridge_x + values.x_offset - 0.5, values.y - 11.5, 1, 0, 1265)
+            self.engine:add_text("bubble_text", values.alias, self.fonts["curtel"], Colours.BLACK,  self.fridge_x + values.x_offset, values.y - 13.25, 0.75, 0, 1300, "centre")
         end
+    elseif not self.fridge.open then
+        self.engine.render_manager:remove_sprite("fridge_selection_outline")
+        self.engine.render_manager.draw_objects["bubble"] = nil
+        self.engine.render_manager.text_objects["bubble_text"] = nil
     end
 
     -- Update fridge hovering
     self.fridge.hovered = self:hover_entity(self.player.interact_x, FRIDGE_X, FRIDGE_TOLERANCE)
-    if self.fridge.hovered and not self.fridge.open and self.player_indoors and not self.engine.render_manager.draw_objects_foreground["fridge_outline"] then
+    if self.fridge.hovered and not self.fridge.open and self.player.indoors and not self.engine:check_sprite("fridge_outline") then
         self.engine:add_sprite("fridge_outline", "fridge", "outline", FRIDGE_X, 99.5, 1, 0, 21)
     elseif not self.fridge.hovered or self.fridge.open then
-        self.engine.render_manager.draw_objects_foreground["fridge_outline"] = nil
+        self.engine:remove_sprite("fridge_outline")
     end
 
     -- Update door hovering
     self.door_hovered = self:hover_entity(self.player.interact_x, DOOR_X, DOOR_TOLERANCE)
-    if self.door_hovered and not self.player_indoors and not self.engine.render_manager.draw_objects_foreground["door_outline"] then
+    if self.door_hovered and not self.player.indoors and not self.engine:check_sprite("door_outline") then
         self.engine:add_sprite("door_outline", "door_outline", "door_outline", DOOR_X, 99, 1, 0, 41)
-    elseif not self.door_hovered or self.player_indoors then
-        self.engine.render_manager.draw_objects_foreground["door_outline"] = nil
+    elseif not self.door_hovered or self.player.indoors then
+        self.engine:remove_sprite("door_outline")
     end
 
     -- Update oven hovering
     self.oven.hovered = self:hover_entity(self.player.interact_x, OVEN_X, OVEN_TOLERANCE)
-    if self.oven.hovered and self.player_indoors and not self.engine.render_manager.draw_objects_foreground["oven_outline"] then
+    if self.oven.hovered and self.player.indoors and not self.engine:check_sprite("oven_outline") then
         self.engine:add_sprite("oven_outline", "oven", "outline", OVEN_X, 104.5, 1, 0, 21)
     elseif not self.oven.hovered then
-        self.engine.render_manager.draw_objects_foreground["oven_outline"] = nil
+        self.engine:remove_sprite("oven_outline")
     end
 
     -- Update board hovering
     self.board.hovered = self:hover_entity(self.player.interact_x, BOARD_X, BOARD_TOLERANCE)
-    if self.board.hovered and self.player_indoors and not self.engine.render_manager.draw_objects_foreground["board_outline"] then
+    if self.board.hovered and self.player.indoors and not self.engine:check_sprite("board_outline") then
         self.engine:add_sprite("board_outline", "board", "outline", BOARD_X, 101.5, 1, 0, 21)
     elseif not self.board.hovered then
-        self.engine.render_manager.draw_objects_foreground["board_outline"] = nil
+        self.engine:remove_sprite("board_outline")
     end
 
     -- Update toaster hovering
     self.toaster.hovered = self:hover_entity(self.player.interact_x, TOASTER_X, TOASTER_TOLERANCE)
-    if self.toaster.hovered and self.player_indoors and not self.engine.render_manager.draw_objects_foreground["toaster_outline"] then
-        self.engine:add_sprite("toaster_outline", "toaster", "outline", TOASTER_X, 99.5, 1, 0, 21)
-        if self.toaster.bread > 0 then
-            self.engine:add_sprite("toaster_bread_outline", "bread", "outline", TOASTER_X, TOASTER_Y - self.toaster.bread_y, 1, 0, 21)
-        end
+    if self.toaster.hovered and self.player.indoors and not self.engine:check_sprite("toaster_outline") then
+        self.toaster:hover()
     elseif not self.toaster.hovered then
-        self.engine.render_manager.draw_objects_foreground["toaster_outline"] = nil
-        self.engine.render_manager.draw_objects_foreground["toaster_bread_outline"] = nil
-    end
-    if self.engine.render_manager.draw_objects_foreground["toaster_bread_outline"] then
-        self.engine.render_manager.draw_objects_foreground["toaster_bread_outline"].y = TOASTER_Y + self.toaster.bread_y
+        self.toaster:unhover()
     end
 end
 

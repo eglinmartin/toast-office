@@ -21,8 +21,7 @@ end
 function Board:add_loaf(loaf_hp)
     self.loaf = loaf_hp
     self.num_slices_in_loaf = loaf_hp
-    self.engine:add_sprite('bread_loaf', 'bread_loaf', tostring(4 - self.loaf), 133, 96, 1, 0, 24)
-    self.engine.flux.to(self.engine.render_manager.draw_objects_foreground['bread_loaf'], 0.5, {y=97}):ease("expoout")
+    self.engine:add_sprite('bread_loaf', 'bread_loaf', tostring(4 - self.loaf), 133, 97, 1, 0, 24)
 end
 
 
@@ -38,12 +37,12 @@ function Board:chop_slice()
         if self.slices > 0 and self.slices <= self.num_slices_in_loaf then
             if self.loaf and self.loaf > 0 then
                 self.engine:add_sprite('bread_loaf', 'bread_loaf', tostring(4 - self.loaf), 134, 97, 1, 0, 24)
-                self.engine.flux.to(self.engine.render_manager.draw_objects_foreground['bread_loaf'], 0.5, {x=133}):ease("expoout")
+                self.engine.flux.to(self.engine.render_manager.draw_objects['bread_loaf'], 0.5, {x=133}):ease("expoout")
             else
-                self.engine.render_manager.draw_objects_foreground['bread_loaf'] = nil
+                self.engine:remove_sprite('bread_loaf')
             end
             self.engine:add_sprite('bread_stack', 'bread_stack', tostring(self.slices), 133, 95, 1, 0, 25)
-            self.engine.flux.to(self.engine.render_manager.draw_objects_foreground['bread_stack'], 0.5, {y=96}):ease("expoout")
+            self.engine.flux.to(self.engine.render_manager.draw_objects['bread_stack'], 0.5, {y=96}):ease("expoout")
         end
     end
 end
@@ -56,28 +55,43 @@ end
 
 function Board:remove_slices()
     self.slices = 0
-    self.engine.render_manager.draw_objects_foreground['bread_stack'] = nil
+    self.engine:remove_sprite('bread_stack')
 end
 
 
 function Board:add_toast(toast)
     self.toast = toast
-    self.engine:add_sprite('board_slice', 'bread_stack', '1', 133, 95, 1, 0, 24)
-    self.engine.flux.to(self.engine.render_manager.draw_objects_foreground['board_slice'], 0.5, {y=96}):ease("expoout")
+    self.toast.x = self.x
+    self.toast.y = 89.5
 
+    self.engine:add_sprite('board_slice', 'bread_stack', '1', 133, 96, 1, 0, 24)
     self.engine:add_sprite('board_bubble', 'bubble', 'toast', 133, 92, 1, 0, 23)
-    self.engine.flux.to(self.engine.render_manager.draw_objects_foreground['board_bubble'], 0.5, {y=91}):ease("expoout")
-    
-    self.engine:add_sprite('board_bubble_toast', 'toast', 'toast', 133, 89.5, 1, 0, 24)
-    self.engine.flux.to(self.engine.render_manager.draw_objects_foreground['board_bubble_toast'], 0.5, {y=88.5}):ease("expoout")
+    self.engine.flux.to(self.engine.render_manager.draw_objects['board_bubble'], 1, {y=91}):ease("elasticout")
+    self.engine.flux.to(self.toast, 1, {y=88.5}):ease("elasticout")
+end
+
+
+function Board:add_butter()
+    if self.toast then
+        self.toast:add_butter()
+    end
+end
+
+
+function Board:add_topping(ingredient)
+    self.topping_animation = 0
+    if self.toast then
+        self.toast:add_topping(ingredient)
+    end
 end
 
 
 function Board:remove_toast()
     self.toast = nil
-    self.engine.render_manager.draw_objects_foreground['board_slice'] = nil
-    self.engine.render_manager.draw_objects_foreground['board_bubble'] = nil
-    self.engine.render_manager.draw_objects_foreground['board_bubble_toast'] = nil
+    self.engine:remove_sprite('board_slice')
+    self.engine:remove_sprite('board_bubble')
+    self.engine:remove_sprite('board_bubble_toast')
+    self.engine:remove_sprite('board_bubble_toast_buttered')
 end
 
 

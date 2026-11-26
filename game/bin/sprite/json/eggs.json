@@ -94,14 +94,22 @@
     "spriteSourceSize": { "x": 0, "y": 0, "w": 24, "h": 15 },
     "sourceSize": { "w": 24, "h": 15 },
     "duration": 100
+   },
+   "ingredients 12.aseprite": {
+    "frame": { "x": 288, "y": 0, "w": 24, "h": 15 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 24, "h": 15 },
+    "sourceSize": { "w": 24, "h": 15 },
+    "duration": 100
    }
  },
  "meta": {
-  "app": "https://www.aseprite.org/",
-  "version": "1.3.7-x64",
-  "image": "ingredients.png",
+  "app": "http://www.aseprite.org/",
+  "version": "1.3.18.6-dev",
+  "image": "eggs.png",
   "format": "RGBA8888",
-  "size": { "w": 288, "h": 15 },
+  "size": { "w": 312, "h": 15 },
   "scale": "1",
   "frameTags": [
    { "name": "1", "from": 0, "to": 0, "direction": "forward", "color": "#000000ff" },
@@ -115,10 +123,11 @@
    { "name": "3_outline", "from": 8, "to": 8, "direction": "forward", "color": "#000000ff" },
    { "name": "4_outline", "from": 9, "to": 9, "direction": "forward", "color": "#000000ff" },
    { "name": "5_outline", "from": 10, "to": 10, "direction": "forward", "color": "#000000ff" },
-   { "name": "6_outline", "from": 11, "to": 11, "direction": "forward", "color": "#000000ff" }
+   { "name": "6_outline", "from": 11, "to": 11, "direction": "forward", "color": "#000000ff" },
+   { "name": "icon", "from": 12, "to": 12, "direction": "forward", "color": "#000000ff" }
   ],
   "layers": [
-   { "name": "butter", "opacity": 255, "blendMode": "normal" }
+   { "name": "eggs", "opacity": 255, "blendMode": "normal" }
   ],
   "slices": [
   ]

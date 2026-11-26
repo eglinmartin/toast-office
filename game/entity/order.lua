@@ -1,7 +1,8 @@
 -- player.lua
 local Class = require("hatchling.engine.lib.class")
 local Entity = require("hatchling.engine.class.entity")
-local Order = Class{__includes = Entity}
+local Order = Class{__includes = Entity}    
+local Toast = require("game.entity.toast")
 
 
 local STATE = {
@@ -11,22 +12,13 @@ local STATE = {
 
 
 function Order:init(scene, x, y, id)
-    Entity.init(self, scene, 'order_' .. id, {
-        x=x,
-        y=y,
-        w=40,
-        h=16,
-        s=1,
-        r=0,
-        sprite_sheet="mail",
-        sprite_tag="new",
-        animation_speed=1,
-        depth=215 + id,
-        hoverable=true,
-        clickable=true
-    })
+    Entity.init(self, scene, 'order_' .. id, {x=x,y=y, w=40, h=16, s=1, r=0,
+                sprite_sheet="mail", sprite_tag="new", animation_speed=1,
+                depth=1215 + id, hoverable=true, clickable=true})
     scene.engine:register_entity('order_' .. id, self)
     self.state = STATE.NEW
+
+    self.toast = {buttered = true, toppings={'strawberry_jam'}}
 end
 
 
@@ -38,27 +30,33 @@ end
 function Order:open()
     self.state = STATE.OPEN
     self.sprite_tag = "open"
-    self:create_sprite()
+
+    self:add_sprite("toast1", "toast", "toast", {
+        layer = self.background and "background" or "foreground",
+        y = 1, depth = self.depth + 1
+    })
+    
+    self:redraw_sprites()
 end
 
 
 function Order:on_hover_start()
     Entity.on_hover_start(self)
     self.engine.flux.to(self, 0.25, {scale_x=1.1, scale_y=1.1}):ease("expoout")
-    self:create_sprite()
+    self:redraw_sprites()
 end
 
 
 function Order:on_hover_end()
     Entity.on_hover_end(self)
     self.engine.flux.to(self, 0.25, {scale_x=1, scale_y=1}):ease("expoout")
-    self:create_sprite()
+    self:redraw_sprites()
 end
 
 
 function Order:on_drag_start()
     Entity.on_drag_start(self)
-    self:create_sprite()
+    self:redraw_sprites()
 end
 
 
@@ -77,13 +75,13 @@ function Order:on_drag_end()
     Entity.on_drag_end(self)
     self.sprite_tag = "sleep"
     self.engine.flux.to(self, 0.25, {scale_x=1, scale_y=1, y=self.y+1, depth=self.original_depth}):ease("expoout")
-    self:create_sprite()
+    self:redraw_sprites()
 end
 
 
 function Order:drag()
     Entity.drag(self)
-    self:create_sprite()
+    self:redraw_sprites()
 end
 
 

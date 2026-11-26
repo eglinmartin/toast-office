@@ -9,7 +9,6 @@ function Toaster:init(scene, x, y, flux)
     self.flux = flux
     self.engine = scene.engine
 
-
     self.hovered = false
 
     self.bread = 0
@@ -39,8 +38,8 @@ function Toaster:remove_bread()
         if self.bread == 0 then
             self.toasted = false
         end
-        self.engine.render_manager.draw_objects_foreground["toaster_bread"] = nil
-        self.engine.render_manager.draw_objects_foreground["toaster_bread_outline"] = nil
+        self.engine.render_manager.draw_objects["toaster_bread"] = nil
+        self.engine.render_manager.draw_objects["toaster_bread_outline"] = nil
     end
 end
 
@@ -61,7 +60,7 @@ function Toaster:toast_bread()
 
     self.toast_progress = 0
     self.sprite_tag = "cooking"
-    self:create_sprite()
+    self:redraw_sprites()
 end
 
 
@@ -70,7 +69,7 @@ function Toaster:pop_up()
     self.toasted = true
     self.toast_timer = nil
     self.sprite_tag = "done"
-    self:create_sprite()
+    self:redraw_sprites()
     self.engine:add_sprite("toaster_bread", "bread", "toaster", self.x, self.y + self.bread_y, 1, 0, 22)
 
     self.bread_y = -2
@@ -78,11 +77,31 @@ function Toaster:pop_up()
 end
 
 
+function Toaster:hover()
+    self.hovered = true
+    self.engine:add_sprite("toaster_outline", "toaster", "outline", self.x, 99.5, 1, 0, 21)
+    if self.bread > 0 then
+        self.engine:add_sprite("toaster_bread_outline", "bread", "outline", self.x, self.y - self.bread_y, 1, 0, 21)
+    end
+end
+
+
+function Toaster:unhover()
+    self.hovered = false
+    self.engine.render_manager.draw_objects["toaster_outline"] = nil
+    self.engine.render_manager.draw_objects["toaster_bread_outline"] = nil
+end
+
+
 function Toaster:update(dt, mx, my, mouse_down, mouse_pressed)
     Entity.update(self, dt, mx, my, mouse_down, mouse_pressed)
-    self.engine.render_manager.draw_objects_foreground["toaster_dial"].y = self.y + self.bread_y - 1
-    if self.engine.render_manager.draw_objects_foreground["toaster_bread"] then
-        self.engine.render_manager.draw_objects_foreground["toaster_bread"].y = self.y + self.bread_y - 3
+    self.engine.render_manager.draw_objects["toaster_dial"].y = self.y + self.bread_y - 1
+    if self.engine.render_manager.draw_objects["toaster_bread"] then
+        self.engine.render_manager.draw_objects["toaster_bread"].y = self.y + self.bread_y - 3
+    end
+    
+    if self.engine.render_manager.draw_objects["toaster_bread_outline"] then
+        self.engine.render_manager.draw_objects["toaster_bread_outline"].y = self.y + self.bread_y - 3
     end
 end
 
