@@ -9,6 +9,7 @@ function Toast:init(scene)
     scene.engine:register_entity("oven", self)
     self.hovered = false
     self.open = false
+    self.is_toast = true
 
     self.cooked = 1
     self.buttered = false

@@ -8,8 +8,8 @@ local ToastBox = Class{__includes = Entity}
 
 function ToastBox:init(scene, x, y)
     Entity.init(self, scene, "toastbox", {
-        x=x, y=y, w=15, h=15, s=1, r=0, sprite_sheet="toast_box",
-        sprite_tag="toast_box", animation_speed=1, depth=25
+        x=x, y=y, w=15, h=15, s=1, r=0, sprite_sheet="toastbox",
+        sprite_tag="toastbox", animation_speed=1, depth=25
     })
     self.scene = scene
     scene.engine:register_entity("toastbox", self)
@@ -21,6 +21,9 @@ function ToastBox:update(dt, mx, my, mouse_down, mouse_pressed)
     Entity.update(self, dt, mx, my, mouse_down, mouse_pressed)
 end
 
+
+function ToastBox:post()
+end
 
 
 return ToastBox

@@ -30,6 +30,7 @@ local OVEN_X = 182.5
 local BOARD_TOLERANCE = 14
 local BOARD_X = 133
 local TOASTBOX_X = 99.5
+local TOASTBOX_TOLERANCE = 12
 local TOASTER_TOLERANCE = 8
 local TOASTER_X = 166.5
 local TOASTER_Y = 96.5
@@ -96,7 +97,7 @@ function GameScene:enter()
         0, 1301, "centre"
     )
 
-    self.toast_box = ToastBox(self, TOASTBOX_X, 101.5)
+    self.toastbox = ToastBox(self, TOASTBOX_X, 101.5)
     self.toaster = Toaster(self, TOASTER_X, 99.5, self.engine.flux)
     self.board = Board(self, BOARD_X, 101.5)
     self.oven = Oven(self, OVEN_X, 104.5)
@@ -352,6 +353,14 @@ function GameScene:setup_events()
             elseif self.toaster.hovered and not self.fridge.open then
                 self:use_toaster("INTERACT")
             end
+
+        else
+            if self.toastbox.hovered and self.player.carrying then
+                if self.player.carrying.is_toast then
+                    self.toastbox:post()
+                    self.player:drop()
+                end
+            end
         end
     end)
 
@@ -471,6 +480,15 @@ function GameScene:update(dt, mx, my, md, mp)
     elseif not self.toaster.hovered then
         self.toaster:unhover()
     end
+    
+    -- Update toast box hovering
+    self.toastbox.hovered = self:hover_entity(self.player.interact_x, TOASTBOX_X, TOASTBOX_TOLERANCE)
+    if self.toastbox.hovered and not self.player.indoors and not self.engine:check_sprite("toastbox_outline") then
+        self.engine:add_sprite("toastbox_outline", "toastbox_outline", "outline", TOASTBOX_X, 101.5, 1, 0, 26)
+    elseif not self.toastbox.hovered then
+        self.engine:remove_sprite("toastbox_outline")
+    end
+
 end
 
 
