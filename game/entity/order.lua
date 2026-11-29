@@ -11,7 +11,10 @@ local STATE = {
 }
 
 
-function Order:init(scene, x, y, id)
+
+function Order:init(scene, x, y, id, num_toast)
+    self.order_number = id
+    self.num_toast = num_toast
     Entity.init(self, scene, 'order_' .. id, {x=x,y=y, w=40, h=16, s=1, r=0,
                 sprite_sheet="mail", sprite_tag="new", animation_speed=1,
                 depth=1215 + id, hoverable=true, clickable=true})
@@ -29,7 +32,7 @@ end
 
 function Order:open()
     self.state = STATE.OPEN
-    self.sprite_tag = "open"
+    self.sprite_tag = "new"
 
     self:add_sprite("toast1", "toast", "toast", {
         layer = self.background and "background" or "foreground",

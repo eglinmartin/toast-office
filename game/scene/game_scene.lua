@@ -76,7 +76,7 @@ function GameScene:enter()
     self.fridge_x = 270
     self.engine:add_sprite("menu_right", "menu_right", "menu_right", self.fridge_x - 4, 68, 1, 0, 1201)
     self.engine:add_sprite("hud_fridge", "hud_fridge", "hud_fridge", self.fridge_x, 79, 1, 0, 1202)
-    self.engine:add_sprite("header_fridge", "header_orders", "header_orders", self.fridge_x, 12.5, 1, 0, 1202)
+    self.engine:add_sprite("header_fridge", "header_fridge", "header_fridge", self.fridge_x, 12.5, 1, 0, 1202)
 
     self.engine:add_sprite("debug_point", "debug_point", "debug_point", 0, 0, 1, 0, 1255)
 
@@ -93,7 +93,7 @@ function GameScene:enter()
         0, 1301, "centre"
     )
     self.engine:add_text(
-        "text_fridge", "FRIDGE", self.fonts["curtel"], Colours.WHITE, 209.75, 6.25, 1.5,
+        "text_fridge", "FRIDGE", self.fonts["curtel"], Colours.BLACK, 209.75, 6.25, 1.5,
         0, 1301, "centre"
     )
 
@@ -114,17 +114,60 @@ function GameScene:enter()
     -- Debug: give player toast straight away
     self.player.carrying = Toast(self)
 
-    self.orders = {
-        Order(self, 36, 38, 1),
-        Order(self, 36, 58, 2),
-        Order(self, 36, 78, 3),
-        Order(self, 36, 98, 4),
-        Order(self, 36, 118, 5)
-    }
+    self.order_count = 0
+    self.orders_y = {}
+    for i = 1, 5 do
+        self.orders_y[i] = 19 + (20 * i)
+    end
+    self:add_order()
 end
 
 
 function GameScene:trigger(trigger_id)
+end
+
+
+function GameScene:add_order()
+    self.order_count = self.order_count + 1
+    if self.orders then
+        local num_orders = #self.orders
+        if num_orders < 5 then
+            local order_id = num_orders + 1
+            table.insert(self.orders, Order(
+                self, -36, self.orders_y[#self.orders + 1], self.order_count, 2)
+            )
+            self.flux.to(self.orders[order_id], 0.5, {x=36.5}):ease("expoout")
+        end
+    else
+        self.orders = {Order(self, -36, self.orders_y[1], 1, 3)}
+        self.flux.to(self.orders[1], 0.5, {x=36.5}):ease("expoout")
+    end
+    
+end
+
+
+function GameScene:finish_order(id)
+    if #self.orders >= id then
+        local order = self.orders[id]
+        self.flux.to(order, 1, {x=-36.5}):ease("expoout"):oncomplete(function () self:update_orders(id) end)
+    end
+end
+
+
+function GameScene:update_orders(id)
+    -- Remove order from table by id
+    if self.orders then
+        if #self.orders >= id then
+            table.remove(self.orders, id)
+        end
+    end
+
+    local num_orders = #self.orders
+    for i=1, num_orders do
+        self.flux.to(self.orders[i], 0.5, {y=self.orders_y[i]}):ease("expoout")
+    end
+
+    print()
 end
 
 
@@ -374,6 +417,14 @@ function GameScene:setup_events()
             self.player:drop()
         end
     end)
+    
+    self.engine.event_manager:on(self.engine.event_manager.events["ADD_ORDER"], self, function()
+        self:add_order()
+    end)
+    
+    self.engine.event_manager:on(self.engine.event_manager.events["FINISH_ORDER"], self, function()
+        self:finish_order(3)
+    end)
 end
 
 
@@ -386,6 +437,8 @@ function GameScene:setup_keybinds()
     self.engine:create_keybind(self, "d", "PRESS_RIGHT", "press")
     self.engine:create_keybind(self, "e", "INTERACT", "press")
     self.engine:create_keybind(self, "q", "GOBACK", "press")
+    self.engine:create_keybind(self, "1", "ADD_ORDER", "press")
+    self.engine:create_keybind(self, "2", "FINISH_ORDER", "press")
 end
 
 

@@ -1,4 +1,4 @@
--- fridge.lua
+-- toastbox.lua
 local Class = require("hatchling.engine.lib.class")
 local Entity = require("hatchling.engine.class.entity")
 local Ingredient = require("game.entity.ingredient")
