@@ -443,6 +443,9 @@ function GameScene:setup_events()
                 end
             end
         end
+        if self.in_orders_menu and self.highlighted_order then
+            self.orders[self.highlighted_order]:open()
+        end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["GOBACK"], self, function()

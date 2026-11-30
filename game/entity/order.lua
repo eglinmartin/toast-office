@@ -49,6 +49,9 @@ function Order:open()
         self:add_toast_sprite(1, -6, -2.5)
         self:add_toast_sprite(2, 6, -2.5)
     end
+
+    self.x = 36.5
+    self.engine.flux.to(self, 0.25, {x=38.5}):ease("expoout")
     self:redraw_sprites()
 end
 
