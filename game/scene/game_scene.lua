@@ -112,7 +112,7 @@ function GameScene:enter()
     self.door_hovered = false
 
     -- Debug: give player toast straight away
-    self.player.carrying = Toast(self)
+    -- self.player.carrying = Toast(self)
 
     self.order_count = 0
     self.orders_y = {}
@@ -120,6 +120,9 @@ function GameScene:enter()
         self.orders_y[i] = 19 + (20 * i)
     end
     self:add_order()
+
+    self.in_orders_menu = false
+    self.highlighted_order = 1
 end
 
 
@@ -139,7 +142,7 @@ function GameScene:add_order()
             self.flux.to(self.orders[order_id], 0.5, {x=36.5}):ease("expoout")
         end
     else
-        self.orders = {Order(self, -36, self.orders_y[1], 1, 3)}
+        self.orders = {Order(self, -20, self.orders_y[1], 1, 1)}
         self.flux.to(self.orders[1], 0.5, {x=36.5}):ease("expoout")
     end
     
@@ -149,7 +152,7 @@ end
 function GameScene:finish_order(id)
     if #self.orders >= id then
         local order = self.orders[id]
-        self.flux.to(order, 1, {x=-36.5}):ease("expoout"):oncomplete(function () self:update_orders(id) end)
+        self.flux.to(order, 0.75, {x=-36.5}):ease("expoout"):oncomplete(function () self:update_orders(id) end)
     end
 end
 
@@ -164,7 +167,7 @@ function GameScene:update_orders(id)
 
     local num_orders = #self.orders
     for i=1, num_orders do
-        self.flux.to(self.orders[i], 0.5, {y=self.orders_y[i]}):ease("expoout")
+        self.flux.to(self.orders[i], 0.25, {y=self.orders_y[i]}):ease("expoout")
     end
 
     print()
@@ -342,6 +345,37 @@ function GameScene:use_toaster(input)
 end
 
 
+function GameScene:open_orders_menu()
+    self.in_orders_menu = true
+    self.highlighted_order = 1
+    self.orders[1]:highlight()
+end
+
+
+function GameScene:highlight_order(direction)
+    if direction == 1 then
+        if #self.orders > self.highlighted_order then
+            self.orders[self.highlighted_order]:unhighlight()
+            self.highlighted_order = self.highlighted_order + 1
+            self.orders[self.highlighted_order]:highlight()
+        end
+    elseif direction == -1 then
+        if self.highlighted_order > 1 then
+            self.orders[self.highlighted_order]:unhighlight()
+            self.highlighted_order = self.highlighted_order - 1
+            self.orders[self.highlighted_order]:highlight()
+        end
+    end
+end
+
+
+function GameScene:close_orders_menu()
+    self.in_orders_menu = false
+    self.orders[self.highlighted_order]:unhighlight()
+end
+
+
+
 function GameScene:setup_events()
     self.engine.event_manager:on(self.engine.event_manager.events["PRESS_LEFT"], self, function()
         if self.fridge.open then
@@ -370,6 +404,8 @@ function GameScene:setup_events()
     self.engine.event_manager:on(self.engine.event_manager.events["PRESS_UP"], self, function()
         if self.fridge.open then
             self.fridge:select_nearest(0, -1)
+        elseif self.in_orders_menu then
+            self:highlight_order(-1)
         else
             self:toggle_house()
         end
@@ -378,6 +414,8 @@ function GameScene:setup_events()
     self.engine.event_manager:on(self.engine.event_manager.events["PRESS_DOWN"], self, function()
         if self.fridge.open then
             self.fridge:select_nearest(0, 1)
+        elseif self.in_orders_menu then
+            self:highlight_order(1)
         else
             if self.toaster.hovered then
                 self:use_toaster("PRESS_DOWN")
@@ -413,8 +451,15 @@ function GameScene:setup_events()
                 self:close_fridge()
             end
         end
-        if self.player.carrying and not self.fridge.open then
-            self.player:drop()
+        if not self.fridge.open then
+            if self.player.carrying then
+                self.player:drop()
+            end
+        end
+        if self.in_orders_menu then
+            self:close_orders_menu()
+        elseif not self.in_orders_menu then
+            self:open_orders_menu()
         end
     end)
     
@@ -443,6 +488,8 @@ end
 
 
 function GameScene:update(dt, mx, my, md, mp)
+    print(self.in_orders_menu)
+
     self.engine:move_camera(CAMERA.x, CAMERA.y)
     self.engine:zoom_camera(CAMERA.zoom)
 
