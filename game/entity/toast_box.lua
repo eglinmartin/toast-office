@@ -23,6 +23,7 @@ end
 
 
 function ToastBox:post()
+    self.scene.player:drop()
 end
 
 

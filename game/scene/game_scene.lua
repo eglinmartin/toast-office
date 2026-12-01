@@ -40,6 +40,14 @@ local X_MIN_INDOOR, X_MAX_INDOOR = 125, 200
 
 local NUM_SLICES_IN_LOAF = 4
 
+local PLAYSTATES = {
+    KITCHEN = 'KITCHEN',
+    OUTSIDE = 'OUTSIDE',
+    FRIDGE = 'FRIDGE',
+    ORDERSMENU = 'ORDERSMENU',
+    MAINMENU = 'MAINMENU'
+}
+
 
 function GameScene:init(game, engine, fonts)
     Scene.init(self, game, engine)
@@ -123,6 +131,8 @@ function GameScene:enter()
 
     self.in_orders_menu = false
     self.highlighted_order = 1
+
+    self.play_state = PLAYSTATES.OUTSIDE
 end
 
 
@@ -169,8 +179,6 @@ function GameScene:update_orders(id)
     for i=1, num_orders do
         self.flux.to(self.orders[i], 0.25, {y=self.orders_y[i]}):ease("expoout")
     end
-
-    print()
 end
 
 
@@ -199,6 +207,7 @@ function GameScene:enter_house()
     self.engine:remove_sprite("house_front")
     self.player.indoors = true
     self.engine.flux.to(CAMERA, 0.5, {x=142, y=74.5, zoom=1.3}):ease("expoout")
+    self.play_state = PLAYSTATES.KITCHEN
 end
 
 
@@ -206,24 +215,29 @@ function GameScene:leave_house()
     self.engine:add_sprite("house_front", "house_front", "house_front", 162.5, 94.5, 1, 0, 40)
     self.player.indoors = false
     self.engine.flux.to(CAMERA, 0.5, {x=120, y=67.5, zoom=1}):ease("expoout")
+    self.play_state = PLAYSTATES.OUTSIDE
 end
 
 
 function GameScene:open_fridge()
-    self.engine.flux.to(self, 0.5, {fridge_x=209}):ease("expoout")
-    self.engine.flux.to(CAMERA, 0.5, {x=184}):ease("expoout")
+    if not self.player.carrying and self.fridge.hovered then
+        self.engine.flux.to(self, 0.5, {fridge_x=209}):ease("expoout")
+        self.engine.flux.to(CAMERA, 0.5, {x=184}):ease("expoout")
 
-    for item in pairs(self.fridge.items) do
-        local hud_key = "hud_fridge_" .. item
-        local draw_obj = self.engine.render_manager.draw_objects[hud_key]
-        if draw_obj then
-            self.engine.flux.to(draw_obj, 0.5, {x = 209}):ease("expoout")
+        for item in pairs(self.fridge.items) do
+            local hud_key = "hud_fridge_" .. item
+            local draw_obj = self.engine.render_manager.draw_objects[hud_key]
+            if draw_obj then
+                self.engine.flux.to(draw_obj, 0.5, {x = 209}):ease("expoout")
+            end
         end
-    end
 
-    self.fridge.open = true
-    self.fridge.sprite_tag = "open_top"
-    self.fridge:redraw_sprites()
+        self.fridge.open = true
+        self.play_state = PLAYSTATES.FRIDGE
+
+        self.fridge.sprite_tag = "open_top"
+        self.fridge:redraw_sprites()
+    end
 end
 
 
@@ -239,6 +253,7 @@ function GameScene:close_fridge()
     self.engine.flux.to(self, 0.5, {fridge_x=270}):ease("expoout")
 
     self.fridge.open = false
+    self.play_state = PLAYSTATES.KITCHEN
     self.fridge.sprite_tag = "shut"
     self.fridge:redraw_sprites()
 end
@@ -246,7 +261,7 @@ end
 
 function GameScene:use_board()
     -- Check if anything is on the board
-    if self.board:check_empty() then
+    if self.board.hovered and self.board:check_empty() then
 
         -- Check if the player is carrying anything
         if self.player.carrying then
@@ -263,7 +278,7 @@ function GameScene:use_board()
         end
 
     -- Check if the board is empty
-    elseif not self.board:check_empty() then
+    elseif self.board.hovered and not self.board:check_empty() then
 
         -- Check if the player is carrying anything
         if self.player.carrying then
@@ -318,7 +333,7 @@ end
 
 function GameScene:use_toaster(input)
     -- If input == INTERACT and no toast has been toasted, try to add a slice. Otherwise, remove toast
-    if input == "INTERACT" then
+    if input == "INTERACT" and self.toaster.hovered then
         
         -- If toast has been toasted, remove slice of toast. Otherwise, attempt to add bread
         if self.toaster.toasted then
@@ -346,6 +361,7 @@ end
 
 
 function GameScene:open_orders_menu()
+    self.play_state = PLAYSTATES.ORDERSMENU
     self.in_orders_menu = true
     self.highlighted_order = 1
     self.orders[1]:highlight()
@@ -370,6 +386,12 @@ end
 
 
 function GameScene:close_orders_menu()
+    if self.player.indoors then
+        self.play_state = PLAYSTATES.KITCHEN
+    else
+        self.play_state = PLAYSTATES.OUTSIDE
+    end
+
     self.in_orders_menu = false
     self.orders[self.highlighted_order]:unhighlight()
 end
@@ -378,91 +400,89 @@ end
 
 function GameScene:setup_events()
     self.engine.event_manager:on(self.engine.event_manager.events["PRESS_LEFT"], self, function()
-        if self.fridge.open then
+        if self.play_state == PLAYSTATES.FRIDGE then
             self.fridge:select_nearest(-1, 0)
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["PRESS_RIGHT"], self, function()
-        if self.fridge.open then
+        if self.play_state == PLAYSTATES.FRIDGE then
             self.fridge:select_nearest(1, 0)
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["HOLD_LEFT"], self, function()
-        if not self.fridge.open then
+        if self.play_state == PLAYSTATES.KITCHEN or self.play_state == PLAYSTATES.OUTSIDE then
             self.player:run(-1)
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["HOLD_RIGHT"], self, function()
-        if not self.fridge.open then
+        if self.play_state == PLAYSTATES.KITCHEN or self.play_state == PLAYSTATES.OUTSIDE then
             self.player:run(1)
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["PRESS_UP"], self, function()
-        if self.fridge.open then
-            self.fridge:select_nearest(0, -1)
-        elseif self.in_orders_menu then
-            self:highlight_order(-1)
-        else
+        if self.play_state == PLAYSTATES.KITCHEN then
             self:toggle_house()
+        elseif self.play_state == PLAYSTATES.OUTSIDE then
+            self:toggle_house()
+        elseif self.play_state == PLAYSTATES.ORDERSMENU then
+            self:highlight_order(-1)
+        elseif self.play_state == PLAYSTATES.FRIDGE then
+            self.fridge:select_nearest(0, -1)
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["PRESS_DOWN"], self, function()
-        if self.fridge.open then
-            self.fridge:select_nearest(0, 1)
-        elseif self.in_orders_menu then
+        if self.play_state == PLAYSTATES.ORDERSMENU then
             self:highlight_order(1)
-        else
-            if self.toaster.hovered then
-                self:use_toaster("PRESS_DOWN")
-            end
+        elseif self.play_state == PLAYSTATES.FRIDGE then
+            self.fridge:select_nearest(0, 1)
+        elseif self.play_state == PLAYSTATES.KITCHEN then
+            self:use_toaster("PRESS_DOWN")
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["INTERACT"], self, function()
-        if self.player.indoors then
-            if self.fridge.open then
-                self:take_from_fridge()
-            elseif self.fridge.hovered and not self.fridge.open and not self.player.carrying then
-                self:open_fridge()
-            elseif self.board.hovered and not self.fridge.open then
-                self:use_board()
-            elseif self.toaster.hovered and not self.fridge.open then
-                self:use_toaster("INTERACT")
-            end
-
-        else
+        if self.play_state == PLAYSTATES.FRIDGE then
+            self:take_from_fridge()
+        elseif self.play_state == PLAYSTATES.KITCHEN then
+            self:open_fridge()
+            self:use_board()
+            self:use_toaster("INTERACT")
+        elseif self.play_state == PLAYSTATES.OUTSIDE then
             if self.toastbox.hovered and self.player.carrying then
                 if self.player.carrying.is_toast then
                     self.toastbox:post()
-                    self.player:drop()
                 end
             end
         end
-        if self.in_orders_menu and self.highlighted_order then
-            self.orders[self.highlighted_order]:open()
+        if self.play_state == PLAYSTATES.ORDERSMENU then
+            if self.highlighted_order then
+                self.orders[self.highlighted_order]:open()
+            end
         end
     end)
 
     self.engine.event_manager:on(self.engine.event_manager.events["GOBACK"], self, function()
-        if self.player.indoors then
+        if self.play_state == PLAYSTATES.FRIDGE then
             if self.fridge.open then
                 self:close_fridge()
             end
-        end
-        if not self.fridge.open then
+        elseif self.play_state == PLAYSTATES.ORDERSMENU then
             if self.player.carrying then
                 self.player:drop()
+            else
+                self:close_orders_menu()
             end
-        end
-        if self.in_orders_menu then
-            self:close_orders_menu()
-        elseif not self.in_orders_menu then
-            self:open_orders_menu()
+        elseif self.play_state == PLAYSTATES.KITCHEN or self.play_state == PLAYSTATES.OUTSIDE then
+            if self.player.carrying then
+                self.player:drop()
+            else
+                self:open_orders_menu()
+            end
         end
     end)
     
@@ -491,7 +511,7 @@ end
 
 
 function GameScene:update(dt, mx, my, md, mp)
-    print(self.in_orders_menu)
+    print(self.play_state)
 
     self.engine:move_camera(CAMERA.x, CAMERA.y)
     self.engine:zoom_camera(CAMERA.zoom)

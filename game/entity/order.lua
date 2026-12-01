@@ -11,7 +11,6 @@ local STATE = {
 }
 
 
-
 function Order:init(scene, x, y, id, num_toast)
     self.order_number = id
     self.num_toast = num_toast
