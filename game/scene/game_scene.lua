@@ -149,11 +149,11 @@ function GameScene:add_order()
             table.insert(self.orders, Order(
                 self, -36, self.orders_y[#self.orders + 1], self.order_count, 2)
             )
-            self.flux.to(self.orders[order_id], 0.5, {x=36.5}):ease("expoout")
+            self.flux.to(self.orders[order_id], 0.5, {x=35.5}):ease("expoout")
         end
     else
         self.orders = {Order(self, -20, self.orders_y[1], 1, 1)}
-        self.flux.to(self.orders[1], 0.5, {x=36.5}):ease("expoout")
+        self.flux.to(self.orders[1], 0.5, {x=35.5}):ease("expoout")
     end
     
 end
@@ -162,7 +162,7 @@ end
 function GameScene:finish_order(id)
     if #self.orders >= id then
         local order = self.orders[id]
-        self.flux.to(order, 0.75, {x=-36.5}):ease("expoout"):oncomplete(function () self:update_orders(id) end)
+        self.flux.to(order, 0.75, {x=-35.5}):ease("expoout"):oncomplete(function () self:update_orders(id) end)
     end
 end
 
