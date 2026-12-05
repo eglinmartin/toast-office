@@ -20,7 +20,7 @@ function Order:init(scene, x, y, id, num_toast)
     self.state = STATE.NEW
 
     self.toast = {
-        [1] = {buttered = true, toppings={}, completed=false},
+        [1] = {buttered = math.random() < 0.5, toppings={}, completed=false},
         -- [2] = {buttered = true, toppings={'strawberry_jam'}, completed=false},
         -- [3] = {buttered = true, toppings={'strawberry_jam'}, completed=false},
     }
@@ -37,7 +37,7 @@ function Order:update(dt, mx, my, mouse_down, mouse_pressed)
 end
 
 
-function Order:add_toast_sprite(id, xoff, yoff)
+function Order:add_toast_sprite(id, xoff, yoff, toast_obj)
     local tick_xoff = xoff + 9.5
     local tick_yoff = yoff + 0
     if #self.toast > 1 then
@@ -45,7 +45,11 @@ function Order:add_toast_sprite(id, xoff, yoff)
         tick_yoff = yoff + 5.5
     end
 
-    self:add_sprite("toast_" .. id, "toast", "toast", {
+    local toast_sprite_id = "toast"
+    if toast_obj.buttered then
+        toast_sprite_id = "toast_buttered"
+    end
+    self:add_sprite("toast_" .. id, toast_sprite_id, toast_sprite_id, {
         layer = self.background and "background" or "foreground", x=xoff,
         y =yoff , depth = self.depth + 1
     })
@@ -66,7 +70,7 @@ function Order:open()
     self.sprite_tag = tostring(#self.toast)
 
     if #self.toast == 1 then
-        self:add_toast_sprite(1, -2, -0.5)
+        self:add_toast_sprite(1, -2, -0.5, self.toast[1])
 
     elseif #self.toast == 2 then
         self:add_toast_sprite(1, -6, -2.5)
@@ -97,6 +101,12 @@ function Order:unhighlight()
     self.engine.flux.to(self, 0.25, {x=35.5}):ease("expoout")
     self:redraw_sprites()
 end
+
+
+function Order:finish()
+    self.engine.flux.to(self, 0.75, {x=-35.5}):ease("expoout"):oncomplete(function () self.scene:remove_order(self) end)
+end
+
 
 
 function Order:on_hover_start()

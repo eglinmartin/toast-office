@@ -94,7 +94,8 @@ function GameScene:enter()
     -- Initialize player
     self.player = Player(self, 80, 103)
     
-    self.engine:add_text("text_bread", tostring(self.player.bread), self.fonts["curtel"], Colours.WHITE, 85.25, 12.25, 1, 0, 1301, "left")
+    self.engine:add_text("text_bread", tostring(self.player.bread), self.fonts["curtel"], Colours.WHITE, 85, 12, 1, 0, 1301, "left")
+    self.engine:add_text("text_bread_shadow", tostring(self.player.bread), self.fonts["curtel"], Colours.BROWN4, 86, 13, 1, 0, 1300, "left")
 
     self.engine:add_text(
         "text_orders", "ORDERS", self.fonts["curtel"], Colours.WHITE, 31.75, 6.25, 1.5,
@@ -155,26 +156,20 @@ function GameScene:add_order()
         self.orders = {Order(self, -20, self.orders_y[1], 1, 1)}
         self.flux.to(self.orders[1], 0.5, {x=35.5}):ease("expoout")
     end
-    
 end
 
 
-function GameScene:finish_order(id)
-    if #self.orders >= id then
-        local order = self.orders[id]
-        self.flux.to(order, 0.75, {x=-35.5}):ease("expoout"):oncomplete(function () self:update_orders(id) end)
-    end
-end
-
-
-function GameScene:update_orders(id)
-    -- Remove order from table by id
-    if self.orders then
-        if #self.orders >= id then
-            table.remove(self.orders, id)
+function GameScene:remove_order(order)
+    for i, o in ipairs(self.orders) do
+        if o == order then
+            table.remove(self.orders, i)
         end
     end
+    self:update_orders()
+end
 
+
+function GameScene:update_orders()
     local num_orders = #self.orders
     for i=1, num_orders do
         self.flux.to(self.orders[i], 0.25, {y=self.orders_y[i]}):ease("expoout")
@@ -315,8 +310,11 @@ function GameScene:use_board()
                 self.board:remove_slices()
 
                 self.engine:set_text("text_bread", tostring(self.player.bread))
+                self.engine:set_text("text_bread_shadow", tostring(self.player.bread))
                 self.engine.render_manager.text_objects["text_bread"].x = 86.5
+                self.engine.render_manager.text_objects["text_bread_shadow"].x = 87.5
                 self.engine.flux.to(self.engine.render_manager.text_objects["text_bread"], 0.25, {x=84.5})
+                self.engine.flux.to(self.engine.render_manager.text_objects["text_bread_shadow"], 0.25, {x=85.5})
 
             -- If there is toast on the board, pick it up
             elseif self.board.toast then
@@ -346,6 +344,7 @@ function GameScene:use_toaster(input)
                 self.player:remove_bread()
                 self.engine:add_sprite("toaster_bread_outline", "bread", "outline", TOASTER_X, TOASTER_Y - self.toaster.bread_y, 1, 0, 21)
                 self.engine:set_text("text_bread", tostring(self.player.bread))
+                self.engine:set_text("text_bread_shadow", tostring(self.player.bread))
                 self.toaster:add_bread()
             end
             
@@ -364,7 +363,9 @@ function GameScene:open_orders_menu()
     self.play_state = PLAYSTATES.ORDERSMENU
     self.in_orders_menu = true
     self.highlighted_order = 1
-    self.orders[1]:highlight()
+    if self.orders and #self.orders > 0 then
+        self.orders[1]:highlight()
+    end
 end
 
 
@@ -393,7 +394,9 @@ function GameScene:close_orders_menu()
     end
 
     self.in_orders_menu = false
-    self.orders[self.highlighted_order]:unhighlight()
+    if self.orders and #self.orders > 0 then
+        self.orders[self.highlighted_order]:unhighlight()
+    end
 end
 
 
@@ -455,7 +458,7 @@ function GameScene:setup_events()
         elseif self.play_state == PLAYSTATES.OUTSIDE then
             if self.toastbox.hovered and self.player.carrying then
                 if self.player.carrying.is_toast then
-                    self.toastbox:post()
+                    self.toastbox:post(self.player.carrying, self.orders)
                 end
             end
         end
@@ -489,10 +492,6 @@ function GameScene:setup_events()
     self.engine.event_manager:on(self.engine.event_manager.events["ADD_ORDER"], self, function()
         self:add_order()
     end)
-    
-    self.engine.event_manager:on(self.engine.event_manager.events["FINISH_ORDER"], self, function()
-        self:finish_order(3)
-    end)
 end
 
 
@@ -511,7 +510,6 @@ end
 
 
 function GameScene:update(dt, mx, my, md, mp)
-    print(self.play_state)
 
     self.engine:move_camera(CAMERA.x, CAMERA.y)
     self.engine:zoom_camera(CAMERA.zoom)

@@ -5,6 +5,7 @@ local GameScene = require("game.scene.game_scene")
 
 function Game:init(hatchling)
     self.hatchling = hatchling
+    math.randomseed(os.time())
 
     self.fonts = self:load_fonts()
     self.hatchling.render_manager.shadow_offset = {1, 1}

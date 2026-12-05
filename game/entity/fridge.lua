@@ -21,23 +21,25 @@ function Fridge:init(scene, x, y)
             alias="Strawberry Jam", unlocked=true, x_offset=-14, y=42.5,
             text_length="huge"
         },
-        JAM_BLUEBERRY = {
-            ingredient=Ingredient(self.scene, "blueberry_jam", 0, 62.5),
-            alias="Blueberry Jam", unlocked=true, x_offset=-3, y=42.5,
-            text_length="huge"
-        },
-        MARMALADE = {
-            ingredient=Ingredient(self.scene, "marmalade", 0, 42.5),
-            alias="Marmalade", unlocked=true, x_offset=12, y=42.5, text_length="medium"
-        },
+        -- JAM_BLUEBERRY = {
+        --     ingredient=Ingredient(self.scene, "blueberry_jam", 0, 62.5),
+        --     alias="Blueberry Jam", unlocked=true, x_offset=-3, y=42.5,
+        --     text_length="huge"
+        -- },
+
+        -- MARMALADE = {
+        --     ingredient=Ingredient(self.scene, "marmalade", 0, 42.5),
+        --     alias="Marmalade", unlocked=true, x_offset=12, y=42.5, text_length="medium"
+        -- },
+        
         BUTTER = {
             ingredient=Ingredient(self.scene, "butter", 0, 62.5),
             alias="Butter", unlocked=true, x_offset=14, y=62.5, text_length="small"
         },
-        EGGS = {
-            ingredient=Ingredient(self.scene, "eggs", 0, 82.5),
-            alias="Eggs", unlocked=true, x_offset=-10, y=82.5, text_length="small"
-        },
+        -- EGGS = {
+        --     ingredient=Ingredient(self.scene, "eggs", 0, 82.5),
+        --     alias="Eggs", unlocked=true, x_offset=-10, y=82.5, text_length="small"
+        -- },
     }
     self.selected_item = "JAM_STRAWBERRY"
 end

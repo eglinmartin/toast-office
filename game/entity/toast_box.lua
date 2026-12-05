@@ -22,8 +22,14 @@ function ToastBox:update(dt, mx, my, mouse_down, mouse_pressed)
 end
 
 
-function ToastBox:post()
-    self.scene.player:drop()
+function ToastBox:post(toast, orders)
+    for _, order in pairs(orders) do
+        if toast.buttered == order.toast[1].buttered then
+            order:finish()
+            self.scene.player:drop()
+            return
+        end
+    end
 end
 
 
